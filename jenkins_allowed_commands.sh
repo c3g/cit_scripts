@@ -116,6 +116,7 @@ function moh_arrival_and_launch() {
 
 function moh_client_notifications() {
     pull_repo MoH_Phase2_Automation delivery-notifications
+    git checkout delivery-notifications
     bash delivery/send_delivery_digest.sh -t pascale.marquis@mcgill.ca
 }
 
