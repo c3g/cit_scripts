@@ -114,6 +114,11 @@ function moh_arrival_and_launch() {
     bash analysis/oncoanalyser_launch.sh -r "${SSH_ORIGINAL_COMMAND#*MoH_arrival_and_launch }"
 }
 
+function moh_client_notifications() {
+    pull_repo MoH_Phase2_Automation main
+    bash delivery/send_delivery_digest.sh -t pascale.marquis@mcgill.ca
+}
+
 function check_genpipes() {
     pull_repo moh_automation main
     timestamp=$(date "+%Y-%m-%dT%H.%M.%S")
@@ -203,6 +208,9 @@ case "$SSH_ORIGINAL_COMMAND" in
     ;;
     MoH_freezeman_data_validation*)
         moh_freezeman_data_validation
+    ;;
+    MoH_client_notifications)
+        moh_client_notifications
     ;;
     *)
         reject_command
