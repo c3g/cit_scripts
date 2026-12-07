@@ -17,7 +17,7 @@ function fail() {
 
 # Arguments come from Jenkins (some from webhooks): accept only what the jobs really send.
 function check_branch() {
-    [[ $1 =~ ^[A-Za-z0-9][A-Za-z0-9._/-]*$ ]] || fail "invalid branch name: '$1'"
+    [[ $1 =~ ^[A-Za-z0-9][A-Za-z0-9._/-]*$ && $1 != *..* ]] || fail "invalid branch name: '$1'"
 }
 
 # Only integration_tests.sh flags that take no value (e.g. -ls); -f/-d/-c/-p/-S stay off-limits.
