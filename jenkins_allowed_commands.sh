@@ -9,10 +9,25 @@ function reject_command() {
 
 }
 
+function fail() {
+    echo "ERROR ($THIS_SCRIPT): $*" >&2
+    logger -t automation -p local0.info "Command failed in $THIS_SCRIPT for user $USER: $*"
+    exit 1
+}
+
+# Arguments come from Jenkins (some from webhooks): accept only what the jobs really send.
+function check_branch() {
+    [[ $1 =~ ^[A-Za-z0-9][A-Za-z0-9._/-]*$ && $1 != *..* ]] || fail "invalid branch name: '$1'"
+}
+
+# Only integration_tests.sh flags that take no value (e.g. -ls); -f/-d/-c/-p/-S stay off-limits.
+function check_options() {
+    [[ -z $1 || $1 =~ ^-[ahlsuvw]+$ ]] || fail "option not allowed: '$1'"
+}
+
 function pull_repo() {
-    cd "$1" || return
-    git checkout "$2"
-    git pull
+    # Stop instead of running whatever is in the current folder with stale code.
+    cd "$1" && git checkout "$2" && git pull || fail "could not update repo $1 on branch $2"
     echo "Pulled repo $1 on branch $2"
 }
 
@@ -41,13 +56,17 @@ function genpipes_full() {
         path="/lustre03/project/6007512/C3G/projects/jenkins_tests"
     elif [[ $cluster == "rorqual" ]]; then
         path="/project/rrg-bourqueg-ad/C3G/projects/jenkins_tests"
+    else
+        fail "unknown cluster: '$cluster'"
     fi
     branch="$(echo "$args" | cut -d " " -f 2)"
     options="$(echo "$args" | cut -d " " -f 3)"
+    check_branch "$branch"
+    check_options "$options"
     cd "$(realpath "$path")" || return
     bash ./cleanup_old
     # shellcheck disable=SC2086
-    $SCRIPT_DIR/integration_tests.sh -b ${branch} $options
+    "$SCRIPT_DIR"/integration_tests.sh -b "${branch}" $options
 }
 
 function genpipes_update() {
@@ -64,10 +83,15 @@ function genpipes_update() {
         path="/lustre03/project/6007512/C3G/projects/jenkins_tests"
     elif [[ $cluster == "rorqual" ]]; then
         path="/project/rrg-bourqueg-ad/C3G/projects/jenkins_tests"
+    else
+        fail "unknown cluster: '$cluster'"
     fi
     branch="$(echo "$args" | cut -d " " -f 2)"
-    latest=$(find "$path" -maxdepth 1 -type d -name "GenPipesFull_${branch}*" | sort | tail -n 1)
     options="$(echo "$args" | cut -d " " -f 3)"
+    check_branch "$branch"
+    check_options "$options"
+    latest=$(find "$path" -maxdepth 1 -type d -name "GenPipesFull_${branch}*" | sort | tail -n 1)
+    [[ -n $latest ]] || fail "no GenPipesFull_${branch}* folder in $path"
     cd "${latest}/genpipes" || return
     git pull
     cd ../..
@@ -94,7 +118,10 @@ function update_cache() {
 
 function moh_genpipes() {
     pull_repo moh_automation main
-    bash jenkins_genpipes.sh "$(${SSH_ORIGINAL_COMMAND#*MoH_GenPipes } | tr -d '\"')"
+    # The old code ran the arguments as a command. Split them into words instead, quotes removed,
+    # as the former authorized_keys command did.
+    read -r -a moh_args <<< "${SSH_ORIGINAL_COMMAND#*MoH_GenPipes}"
+    bash jenkins_genpipes.sh "${moh_args[@]//\"/}"
 }
 
 function moh_wrapper() {
@@ -107,7 +134,7 @@ function moh_freezeman_data_validation() {
     args="${SSH_ORIGINAL_COMMAND#*MoH_freezeman_data_validation }"
     run_folder="$(echo "$args" | cut -d " " -f 1)"
     lane="$(echo "$args" | cut -d " " -f 2)"
-    bash run_processing/ingest_transfer_raw_data.sh -r $run_folder -l $lane
+    bash run_processing/ingest_transfer_raw_data.sh -r "$run_folder" -l "$lane"
 }
 
 function moh_arrival_and_launch() {
@@ -137,6 +164,8 @@ function check_genpipes() {
         path="/lustre06/project/6084703/C3G/projects/MOH/MAIN"
     elif [[ $cluster == "fir" ]]; then
         path="/project/6007512/C3G/projects/MOH/MAIN"
+    else
+        fail "unknown cluster: '$cluster'"
     fi
     logs_folder="$path/check_genpipes_logs/$timestamp"
     mkdir -p "$logs_folder"
