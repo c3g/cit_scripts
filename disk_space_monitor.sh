@@ -1,7 +1,7 @@
 #!/bin/bash
 # Disk and quota check on the CIT clusters, called by the dispatcher.
-#   disk_monitor.sh          quick check (Disk_Space_Monitor_Mini)
-#   disk_monitor.sh --full   also lists the size of each project folder (Disk_Space_Monitor, Abacus only)
+#   disk_space_monitor.sh          quick check (Disk_Space_Monitor_Mini)
+#   disk_space_monitor.sh --full   also lists the size of each project folder (Disk_Space_Monitor, Abacus only)
 # Exit 2 (Jenkins UNSTABLE, which sends the warning emails) when a disk or quota is at or over 95%.
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" >/dev/null 2>&1 && pwd)"
 # shellcheck source=lib/clusters.sh

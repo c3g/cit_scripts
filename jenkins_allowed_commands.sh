@@ -41,12 +41,12 @@ function pull_repo() {
 
 function disk_space_monitor() {
     pull_repo cit_scripts main
-    bash disk_monitor.sh --full
+    bash disk_space_monitor.sh --full
 }
 
 function disk_space_monitor_mini() {
     pull_repo cit_scripts main
-    bash disk_monitor.sh
+    bash disk_space_monitor.sh
 }
 
 function genpipes_full() {
