@@ -24,7 +24,7 @@ function check_branch() {
 
 # Only integration_tests.sh flags that take no value (e.g. -ls); -f/-d/-c/-p/-S stay off-limits.
 function check_options() {
-    [[ -z $1 || $1 =~ ^-[ahlsuvw]+$ ]] || fail "option not allowed: '$1'"
+    [[ -z $1 || $1 =~ ^-[ahlsuv]+$ ]] || fail "option not allowed: '$1'"
 }
 
 # Set cluster and TEST_DIR from the cluster name Jenkins sends, or stop.

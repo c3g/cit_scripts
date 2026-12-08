@@ -11,7 +11,6 @@ for c in abacus fir narval rorqual; do
     [[ -n $TEST_DIR ]] || { echo "FAIL $c: no TEST_DIR"; rc=1; }
 done
 cluster_setup abacus; check "abacus scheduler" "$scheduler" pbs
-check "abacus wrap" "$WRAP_CONFIG" $'export GEN_SHARED_CVMFS=/lb/project/mugqic/cvmfs-container\nBIND_LIST=/tmp/,/home/,/lb'
 cluster_setup cardinal; check "cardinal TEST_DIR" "$TEST_DIR" ""; check "cardinal MOH_DIR" "$MOH_DIR" /project/def-c3g/MOH/MAIN
 for c in beluga graham cedar nibi "" "fir;id"; do
     cluster_setup "$c" && { echo "FAIL '$c' accepted"; rc=1; }

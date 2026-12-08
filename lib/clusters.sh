@@ -22,23 +22,17 @@ function detect_cluster() {
 #   scheduler  slurm or pbs
 #   TEST_DIR   where the GenPipes CIT runs go (empty: no CIT on this cluster)
 #   MOH_DIR    MoH processing MAIN folder (empty: no MoH on this cluster)
-#   WRAP_CONFIG  config of the GenPipes container wrapper, only used with integration_tests.sh -w
-#                (cache folder + bind list; values copied from the old script, not checked since)
 # Returns 1 for an unknown cluster.
 function cluster_setup() {
     server=$1
     scheduler=slurm
     TEST_DIR=
     MOH_DIR=
-    # GenPipes itself always reads /cvmfs/soft.mugqic; these two only feed the container wrapper
-    local container_cache bind="/tmp/,/home/,/project,/scratch,/localscratch"
     case "$1" in
         abacus)
             scheduler=pbs
             TEST_DIR=/lb/project/mugqic/projects/jenkins_tests
             MOH_DIR=/lb/project/mugqic/projects/MOH/MAIN
-            container_cache=/lb/project/mugqic/cvmfs-container
-            bind="/tmp/,/home/,/lb"
             ;;
         cardinal)
             MOH_DIR=/project/def-c3g/MOH/MAIN
@@ -60,7 +54,5 @@ function cluster_setup() {
             return 1
             ;;
     esac
-    WRAP_CONFIG="export GEN_SHARED_CVMFS=${container_cache:-$TEST_DIR}
-BIND_LIST=$bind"
-    export server scheduler TEST_DIR MOH_DIR WRAP_CONFIG
+    export server scheduler TEST_DIR MOH_DIR
 }

@@ -25,7 +25,6 @@ echo "   -l                                   Deploy genpipes in /tmp dir "
 echo "   -d <genpipes repo_path>  <outputs path>"
 echo "                                        Used preexisting genpipes repo as is (no update)"
 echo "   -a                                   List all available pipeline and exit "
-echo "   -w                                   Test with the container wrapper"
 echo "   -f <config file>                     Config file"
 echo "   -h                                   Print this help "
 echo "   -v                                   make the log more verbose"
@@ -48,7 +47,7 @@ function getopts-extra () {
     fi
 }
 
-while getopts ":vhap:b:c:sS:lud:wf:" opt; do
+while getopts ":vhap:b:c:sS:lud:f:" opt; do
   case $opt in
     p)
       IFS=',' read -r -a PIPELINES <<< "${OPTARG}"
@@ -85,10 +84,6 @@ while getopts ":vhap:b:c:sS:lud:wf:" opt; do
         usage
         exit 1
       fi
-      ;;
-    w)
-      export CONTAINER_WRAPPER='--wrap'
-      module load singularity > /dev/null 2>&1
       ;;
     a)
       export AVAIL=is_set
@@ -201,17 +196,6 @@ if [[ -z ${AVAIL+x} ]] ; then
     export GENPIPES_PIPELINES_HOME=${GENPIPES_DIR}
   fi
 
-  if  [ -z ${CONTAINER_WRAPPER+x} ]; then
-     echo 'using local cvmfs'
-  elif [[ ${NO_GIT_CLONE} == TRUE ]]; then
-    echo 'using preinstalled GiaC image'
-  else
-    get_wrapper=$(find ${GENPIPES_DIR} -type f -name get_wrapper.sh)
-    echo yes | ${get_wrapper}
-    container_path=$(dirname ${get_wrapper})
-    echo "${WRAP_CONFIG}" > ${container_path}/etc/wrapper.conf
-  fi
-
   ## set MUGQIC_PIPELINE_HOME to GenPipes bitbucket install:
   export MUGQIC_INSTALL_HOME=/cvmfs/soft.mugqic/root
 fi
@@ -267,7 +251,7 @@ generate_script () {
     $GENPIPES_PIPELINES_HOME/genpipes/pipelines/common_ini/${server}.ini \
     $GENPIPES_PIPELINES_HOME/genpipes/pipelines/${pipeline}/cit.ini \
     ${extra} ${debug} ${extra_abacus} \
-    -o ${folder} ${CONTAINER_WRAPPER} \
+    -o ${folder} \
     -j $scheduler --genpipes_file ${folder}/${command} &> ${folder}/${command/.sh/.log}
 
     { RET_CODE_CREATE_SCRIPT=$?; set +x; } 2>/dev/null
