@@ -5,7 +5,7 @@ source "$(dirname "$0")/../lib/clusters.sh"
 rc=0
 check() { [[ "$2" == "$3" ]] || { echo "FAIL $1: got '$2' want '$3'"; rc=1; }; }
 
-for c in abacus fir narval nibi rorqual; do
+for c in abacus fir narval rorqual; do
     cluster_setup $c || { echo "FAIL $c: setup"; rc=1; }
     check "$c server" "$server" "$c"
     [[ -n $TEST_DIR ]] || { echo "FAIL $c: no TEST_DIR"; rc=1; }
@@ -13,7 +13,7 @@ done
 cluster_setup abacus; check "abacus scheduler" "$scheduler" pbs
 check "abacus wrap" "$WRAP_CONFIG" $'export GEN_SHARED_CVMFS=/lb/project/mugqic/cvmfs-container\nBIND_LIST=/tmp/,/home/,/lb'
 cluster_setup cardinal; check "cardinal TEST_DIR" "$TEST_DIR" ""; check "cardinal MOH_DIR" "$MOH_DIR" /project/def-c3g/MOH/MAIN
-for c in beluga graham cedar "" "fir;id"; do
+for c in beluga graham cedar nibi "" "fir;id"; do
     cluster_setup "$c" && { echo "FAIL '$c' accepted"; rc=1; }
 done
 # detect_cluster reads `hostname` and `dnsdomainname`. To test it off-cluster, replace those two

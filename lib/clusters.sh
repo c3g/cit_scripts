@@ -13,7 +13,6 @@ function detect_cluster() {
         *cardinal*) echo cardinal ;;
         *fir.alliancecan.ca*) echo fir ;;
         *narval*) echo narval ;;
-        *nibi*) echo nibi ;;
         *rorqual*) echo rorqual ;;
     esac
 }
@@ -23,20 +22,22 @@ function detect_cluster() {
 #   scheduler  slurm or pbs
 #   TEST_DIR   where the GenPipes CIT runs go (empty: no CIT on this cluster)
 #   MOH_DIR    MoH processing MAIN folder (empty: no MoH on this cluster)
-#   WRAP_CONFIG  container wrapper config
+#   WRAP_CONFIG  config of the GenPipes container wrapper, only used with integration_tests.sh -w
+#                (cache folder + bind list; values copied from the old script, not checked since)
 # Returns 1 for an unknown cluster.
 function cluster_setup() {
     server=$1
     scheduler=slurm
     TEST_DIR=
     MOH_DIR=
-    local cvmfs bind="/tmp/,/home/,/project,/scratch,/localscratch"
+    # GenPipes itself always reads /cvmfs/soft.mugqic; these two only feed the container wrapper
+    local container_cache bind="/tmp/,/home/,/project,/scratch,/localscratch"
     case "$1" in
         abacus)
             scheduler=pbs
             TEST_DIR=/lb/project/mugqic/projects/jenkins_tests
             MOH_DIR=/lb/project/mugqic/projects/MOH/MAIN
-            cvmfs=/lb/project/mugqic/cvmfs-container
+            container_cache=/lb/project/mugqic/cvmfs-container
             bind="/tmp/,/home/,/lb"
             ;;
         cardinal)
@@ -50,10 +51,6 @@ function cluster_setup() {
             TEST_DIR=/project/6007512/C3G/projects/jenkins_tests
             MOH_DIR=/lustre06/project/6084703/C3G/projects/MOH/MAIN
             ;;
-        nibi)
-            # shortcut: path not checked yet (no c3g_cit access on nibi), confirm when the robot key is set up
-            TEST_DIR=/project/6007512/C3G/projects/jenkins_tests
-            ;;
         rorqual)
             TEST_DIR=/project/6007512/C3G/projects/jenkins_tests
             MOH_DIR=/project/6007512/shared/C3G/projects/MOH_PROCESSING/MAIN
@@ -63,7 +60,7 @@ function cluster_setup() {
             return 1
             ;;
     esac
-    WRAP_CONFIG="export GEN_SHARED_CVMFS=${cvmfs:-$TEST_DIR}
+    WRAP_CONFIG="export GEN_SHARED_CVMFS=${container_cache:-$TEST_DIR}
 BIND_LIST=$bind"
     export server scheduler TEST_DIR MOH_DIR WRAP_CONFIG
 }
