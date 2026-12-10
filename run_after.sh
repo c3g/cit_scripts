@@ -49,13 +49,14 @@ done
 if [[ -n $JENKINS ]]; then
   SEND_TO_J=$(cat << EOF
 # Requires env vars: JENKINS_USER, JENKINS_API_TOKEN, JOB_REMOTE_TOKEN
+# shortcut: the token ends up on the curl command line (visible in ps on the login node); read it from a file instead (reorg/layout)
 JENKINS_URL="https://jenkins.c3g-app.sd4h.ca"
 JOB_PATH="/job/report_on_full_run"
 TRIGGER_URL="\${JENKINS_URL}\${JOB_PATH}/buildWithParameters"
 LOGFILE="${path}/scriptTestOutputs/cit_out/digest.log"
 
 # Get CSRF crumb
-CRUMB_JSON=\$(ssh ${HOSTNAME} curl -s -L --fail -u "\${JENKINS_USER}:\${JENKINS_API_TOKEN}" "\${JENKINS_URL}/crumbIssuer/api/json" || true)
+CRUMB_JSON=\$(ssh ${HOSTNAME} curl -s -L --fail -u "\${JENKINS_USER}:\${JENKINS_API_TOKEN}" "\${JENKINS_URL}/crumbIssuer/api/json" || true)  # gitleaks:allow (env var names, no value)
 
 # Extract the crumb value from JSON
 CRUMB=\$(printf "%s" "\${CRUMB_JSON}" | sed -n 's/.*"crumb"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p')
@@ -63,7 +64,7 @@ CRUMB=\$(printf "%s" "\${CRUMB_JSON}" | sed -n 's/.*"crumb"[[:space:]]*:[[:space
 # Build curl command
 CURL_ARGS=(
   -sS -L --fail
-  -u "\${JENKINS_USER}:\${JENKINS_API_TOKEN}"
+  -u "\${JENKINS_USER}:\${JENKINS_API_TOKEN}"  # gitleaks:allow (env var names, no value)
   -X POST
   -F "logfile=@\${LOGFILE}"
 )
