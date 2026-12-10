@@ -295,7 +295,7 @@ check_run () {
   if [[ -z ${PIPELINES} ]]; then
     run_pipeline=true
   else
-    if [[ " ${PIPELINES[@]} " =~ " ${PIPELINE_LONG_NAME} " ]]; then
+    if [[ " ${PIPELINES[*]} " == *" ${PIPELINE_LONG_NAME} "* ]]; then
       run_pipeline=true
 echo "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~"
 echo "                                     Now testing ${PIPELINE_LONG_NAME} "
