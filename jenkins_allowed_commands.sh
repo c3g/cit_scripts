@@ -102,7 +102,8 @@ function genpipes_update() {
 
 function genpipes_command() {
     pull_repo cit_scripts main
-    bash Jenkins_GenpipesCommands.sh
+    # generate the scripts of every pipeline on dev in /tmp, without submitting
+    "$SCRIPT_DIR"/integration_tests.sh -s -l -b dev
 }
 
 function update_cache() {
