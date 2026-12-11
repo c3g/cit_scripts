@@ -5,7 +5,7 @@
 # Exit 2 (Jenkins UNSTABLE, which sends the warning emails) when a disk or quota is at or over 95%.
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" >/dev/null 2>&1 && pwd)"
 # shellcheck source=lib/clusters.sh
-source "$SCRIPT_DIR/lib/clusters.sh"
+source "$SCRIPT_DIR/../../lib/clusters.sh"
 threshold=95
 
 cluster=${CLUSTER:-$(detect_cluster)}
