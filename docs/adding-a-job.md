@@ -5,6 +5,9 @@ A job runs `ssh robot-<cluster> <Command> [args]` from Jenkins. On the cluster, 
 A job that runs on a cluster always goes through the dispatcher: no new `.ksh` wrappers on the
 Jenkins host, and no new SSH keys.
 
+A job that runs in the Jenkins container instead (no cluster) goes in `jobs/infra/`: see its
+[README](../jobs/infra/README.md).
+
 Do the steps in this order. A merge to `main` deploys, so the job stays disabled until the end.
 
 ## 1. Create the job in Jenkins, disabled

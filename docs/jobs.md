@@ -23,5 +23,16 @@ Named contacts are in each Jenkins job description, not here (this repo is publi
 `Report_on_Full_run` does not call the clusters: `jobs/genpipes/genpipes_cit_report.sh` triggers it at the end of a
 `GenPipes_Full` run on rorqual and narval, and posts the digest.
 
+## Jobs that run in the Jenkins container
+
+These check C3G's own infrastructure and don't call the clusters, so they have no dispatcher command.
+Jenkins runs them from its checkout at `/home/jenkssh/cit_scripts`. See [jobs/infra](../jobs/infra/README.md).
+
+| Jenkins job | Script | Checks | Team |
+|---|---|---|---|
+| `Backups_Restic_Freshness_Webapp_VM` | `jobs/infra/restic_freshness_check.py` | webapp VM nightly restic backup | infra |
+| `Backups_Cleanups` | `jobs/infra/backups_cleanups.py` | old dumps in the `DB_backups` bucket | infra |
+| `OPA_Bundle_Check_Webapp_VM` | `jobs/infra/opa_bundle_check.py` | the webapp VM's OPA policy bundles | infra |
+
 Jobs that still call old `.ksh` wrappers on the Jenkins host (not this dispatcher) are being moved to it,
 one job at a time, with the recipe in [adding-a-job.md](adding-a-job.md).

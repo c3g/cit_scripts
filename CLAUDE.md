@@ -11,6 +11,8 @@ Guidance for Claude Code in this repo. Read `README.md` and `docs/` first; this 
   not pulled by any job: pull them by hand after a merge (`docs/clusters.md`).
 - Active clusters: abacus (pbs), cardinal (MoH only), fir, narval, rorqual (slurm). beluga, graham and
   cedar are retired; nibi is not set up. Per-cluster paths live only in `lib/clusters.sh`.
+- `jobs/infra/` is the exception to the dispatcher: Jenkins runs those Python checks in its own
+  container, and `opa_bundle_status.py` runs on the webapp VM (python 3.6), copied there by hand.
 - Exit code 2 from a job script = Jenkins UNSTABLE; other non-zero = FAILED.
 - The repo is public: no tokens, host access details, key fingerprints, or personal names/emails.
   Named contacts go in the Jenkins job descriptions; `docs/jobs.md` lists teams only.
