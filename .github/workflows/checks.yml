@@ -1,0 +1,33 @@
+# Runs on every PR (any target branch) and on pushes to main and reorg/*.
+name: checks
+on:
+  pull_request:
+  push:
+    branches: [main, 'reorg/**']
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Tests (tests/*_test.sh)
+        run: for t in tests/*_test.sh; do echo "== $t"; bash "$t"; done
+
+      - name: shellcheck
+        # Old scripts still carry warnings: errors only for them, until they are tidied up or removed.
+        run: |
+          legacy="integration_tests.sh run_after.sh Jenkins_diskSpaceMonitor.sh Jenkins_diskSpaceMonitorMini.sh"
+          strict=()
+          while IFS= read -r -d '' f; do
+            [[ " $legacy " == *" ${f#./} "* ]] || strict+=("$f")
+          done < <(find . -name '*.sh' -not -path './.git/*' -print0)
+          shellcheck -x -S warning "${strict[@]}"
+          for f in $legacy; do
+            if [[ -e $f ]]; then shellcheck -x -S error "$f"; fi
+          done
+
+      - name: Secret scan (gitleaks, public repo)
+        # shortcut: scans the files as they are, not each commit of the PR; switch to `gitleaks git` if ever needed
+        run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.21.2 dir /repo --no-banner --redact -v

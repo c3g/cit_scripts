@@ -2,6 +2,8 @@
 
 THIS_SCRIPT=$(basename "$0")
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" >/dev/null 2>&1 && pwd)"
+# shellcheck source=lib/clusters.sh
+source "$SCRIPT_DIR/lib/clusters.sh"
 
 function reject_command() {
     echo "Command rejected by $THIS_SCRIPT: $SSH_ORIGINAL_COMMAND"
@@ -22,7 +24,13 @@ function check_branch() {
 
 # Only integration_tests.sh flags that take no value (e.g. -ls); -f/-d/-c/-p/-S stay off-limits.
 function check_options() {
-    [[ -z $1 || $1 =~ ^-[ahlsuvw]+$ ]] || fail "option not allowed: '$1'"
+    [[ -z $1 || $1 =~ ^-[ahlsuv]+$ ]] || fail "option not allowed: '$1'"
+}
+
+# Set cluster and TEST_DIR from the cluster name Jenkins sends, or stop.
+function cit_cluster() {
+    cluster=$1
+    cluster_setup "$cluster" && [[ -n $TEST_DIR ]] || fail "no CIT setup for cluster: '$cluster'"
 }
 
 function pull_repo() {
@@ -45,47 +53,24 @@ function genpipes_full() {
     pull_repo cit_scripts main
     echo "running GenPipes Full on **** $HOSTNAME ****"
     args="${SSH_ORIGINAL_COMMAND#*GenPipes_Full }"
-    cluster="$(echo "$args" | cut -d " " -f 1)"
-    if [[ $cluster == "graham" ]]; then
-        path="/project/6002326/C3G/projects/jenkins_tests"
-    elif [[ $cluster == "fir" ]]; then
-        path="/project/6007512/C3G/projects/jenkins_tests"
-    elif [[ $cluster == "narval" ]]; then
-        path="/lustre03/project/6007512/C3G/projects/jenkins_tests"
-    elif [[ $cluster == "beluga" ]]; then
-        path="/lustre03/project/6007512/C3G/projects/jenkins_tests"
-    elif [[ $cluster == "rorqual" ]]; then
-        path="/project/rrg-bourqueg-ad/C3G/projects/jenkins_tests"
-    else
-        fail "unknown cluster: '$cluster'"
-    fi
+    cit_cluster "$(echo "$args" | cut -d " " -f 1)"
+    path=$TEST_DIR
     branch="$(echo "$args" | cut -d " " -f 2)"
     options="$(echo "$args" | cut -d " " -f 3)"
     check_branch "$branch"
     check_options "$options"
-    cd "$(realpath "$path")" || return
-    bash ./cleanup_old
+    cd "$(realpath "$path")" || fail "missing $path"
+    # cleanup_old lives on the cluster (only fir has one for now)
+    if [[ -e ./cleanup_old ]]; then bash ./cleanup_old; fi
     # shellcheck disable=SC2086
-    "$SCRIPT_DIR"/integration_tests.sh -b "${branch}" $options
+    CLUSTER=$cluster "$SCRIPT_DIR"/integration_tests.sh -b "${branch}" $options
 }
 
 function genpipes_update() {
     pull_repo cit_scripts main
     args="${SSH_ORIGINAL_COMMAND#*GenPipes_dev_update }"
-    cluster="$(echo "$args" | cut -d " " -f 1)"
-    if [[ $cluster == "graham" ]]; then
-        path="/project/6002326/C3G/projects/jenkins_tests"
-    elif [[ $cluster == "fir" ]]; then
-        path="/project/6007512/C3G/projects/jenkins_tests"
-    elif [[ $cluster == "narval" ]]; then
-        path="/lustre03/project/6007512/C3G/projects/jenkins_tests"
-    elif [[ $cluster == "beluga" ]]; then
-        path="/lustre03/project/6007512/C3G/projects/jenkins_tests"
-    elif [[ $cluster == "rorqual" ]]; then
-        path="/project/rrg-bourqueg-ad/C3G/projects/jenkins_tests"
-    else
-        fail "unknown cluster: '$cluster'"
-    fi
+    cit_cluster "$(echo "$args" | cut -d " " -f 1)"
+    path=$TEST_DIR
     branch="$(echo "$args" | cut -d " " -f 2)"
     options="$(echo "$args" | cut -d " " -f 3)"
     check_branch "$branch"
@@ -97,7 +82,7 @@ function genpipes_update() {
     cd ../..
     source "${latest}/genpipes/genpipes_venv/bin/activate"
     # shellcheck disable=SC2086
-    $SCRIPT_DIR/integration_tests.sh -d ${latest}/genpipes ${latest}/scriptTestOutputs -u $options
+    CLUSTER=$cluster "$SCRIPT_DIR"/integration_tests.sh -d ${latest}/genpipes ${latest}/scriptTestOutputs -u $options
 }
 
 function genpipes_command() {
@@ -152,21 +137,8 @@ function check_genpipes() {
     timestamp=$(date "+%Y-%m-%dT%H.%M.%S")
     args="${SSH_ORIGINAL_COMMAND#*MoH_check_GenPipes }"
     cluster="$(echo "$args" | cut -d " " -f 1)"
-    if [[ $cluster == "abacus" ]]; then
-        path="/lb/project/mugqic/projects/MOH/MAIN"
-    elif [[ $cluster == "beluga" ]]; then
-        path="/lustre03/project/6007512/C3G/projects/MOH_PROCESSING/MAIN"
-    elif [[ $cluster == "cardinal" ]]; then
-        path="/project/def-c3g/MOH/MAIN"
-    elif [[ $cluster == "rorqual" ]]; then
-        path="/project/6007512/shared/C3G/projects/MOH_PROCESSING/MAIN"
-    elif [[ $cluster == "narval" ]]; then
-        path="/lustre06/project/6084703/C3G/projects/MOH/MAIN"
-    elif [[ $cluster == "fir" ]]; then
-        path="/project/6007512/C3G/projects/MOH/MAIN"
-    else
-        fail "unknown cluster: '$cluster'"
-    fi
+    cluster_setup "$cluster" && [[ -n $MOH_DIR ]] || fail "no MoH setup for cluster: '$cluster'"
+    path=$MOH_DIR
     logs_folder="$path/check_genpipes_logs/$timestamp"
     mkdir -p "$logs_folder"
     log_file="$logs_folder/check_genpipes_$timestamp.log"
