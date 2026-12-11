@@ -18,7 +18,7 @@ jobs:
       - name: shellcheck
         # Old scripts still carry warnings: errors only for them, until they are tidied up or removed.
         run: |
-          legacy="integration_tests.sh run_after.sh Jenkins_diskSpaceMonitor.sh Jenkins_diskSpaceMonitorMini.sh"
+          legacy="jobs/genpipes/genpipes_cit.sh jobs/genpipes/genpipes_cit_report.sh"
           strict=()
           while IFS= read -r -d '' f; do
             [[ " $legacy " == *" ${f#./} "* ]] || strict+=("$f")
