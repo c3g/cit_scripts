@@ -103,7 +103,7 @@ while getopts ":vhap:b:c:sS:lud:f:" opt; do
   esac
 done
 
-source "${SCRIPT_DIR}/lib/clusters.sh"
+source "${SCRIPT_DIR}/../../lib/clusters.sh"
 export GENPIPES_CIT=
 export MUGQIC_INSTALL_HOME=/cvmfs/soft.mugqic/root
 
@@ -113,7 +113,7 @@ echo "Cluster: ${CLUSTER:-unknown} ($(hostname))"
 if cluster_setup "${CLUSTER}" && [[ -n ${TEST_DIR} ]]; then
   export TEST_DIR=$(realpath "${TEST_DIR}")
 elif [[ -z ${CONFIG_FILE} ]]; then
-  echo "No CIT setup for cluster '${CLUSTER}': add it to lib/clusters.sh or pass -f <config> (see integration.cfg)" >&2
+  echo "No CIT setup for cluster '${CLUSTER}': add it to lib/clusters.sh or pass -f <config> (see jobs/genpipes/example.cfg)" >&2
   exit 1
 fi
 export serverName=${server}
@@ -747,7 +747,7 @@ fi
 
 if [[ -z ${SCRIPT_ONLY}  ]] ; then
   # create the report for the run
-  ${SCRIPT_DIR}/run_after.sh -p ${CIT_DIR} -S $SCHEDULER $option
+  ${SCRIPT_DIR}/genpipes_cit_report.sh -p ${CIT_DIR} -S $SCHEDULER $option
 fi
 
 exit "$ret_code"

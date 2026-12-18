@@ -4,50 +4,24 @@ THIS_SCRIPT=$(basename "$0")
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" >/dev/null 2>&1 && pwd)"
 # shellcheck source=lib/clusters.sh
 source "$SCRIPT_DIR/lib/clusters.sh"
+# shellcheck source=lib/dispatch.sh
+source "$SCRIPT_DIR/lib/dispatch.sh"
 
-function reject_command() {
-    echo "Command rejected by $THIS_SCRIPT: $SSH_ORIGINAL_COMMAND"
-    logger -t automation -p local0.info "Command rejected by $THIS_SCRIPT for user $USER: $SSH_ORIGINAL_COMMAND"
+# One section per area. To add a job, see docs/adding-a-job.md.
 
-}
-
-function fail() {
-    echo "ERROR ($THIS_SCRIPT): $*" >&2
-    logger -t automation -p local0.info "Command failed in $THIS_SCRIPT for user $USER: $*"
-    exit 1
-}
-
-# Arguments come from Jenkins (some from webhooks): accept only what the jobs really send.
-function check_branch() {
-    [[ $1 =~ ^[A-Za-z0-9][A-Za-z0-9._/-]*$ && $1 != *..* ]] || fail "invalid branch name: '$1'"
-}
-
-# Only integration_tests.sh flags that take no value (e.g. -ls); -f/-d/-c/-p/-S stay off-limits.
-function check_options() {
-    [[ -z $1 || $1 =~ ^-[ahlsuv]+$ ]] || fail "option not allowed: '$1'"
-}
-
-# Set cluster and TEST_DIR from the cluster name Jenkins sends, or stop.
-function cit_cluster() {
-    cluster=$1
-    cluster_setup "$cluster" && [[ -n $TEST_DIR ]] || fail "no CIT setup for cluster: '$cluster'"
-}
-
-function pull_repo() {
-    # Stop instead of running whatever is in the current folder with stale code.
-    cd "$1" && git checkout "$2" && git pull || fail "could not update repo $1 on branch $2"
-    echo "Pulled repo $1 on branch $2"
-}
+# ---- monitoring (jobs/monitoring) ----
 
 function disk_space_monitor() {
     pull_repo cit_scripts main
-    bash disk_space_monitor.sh --full
+    bash "$SCRIPT_DIR"/jobs/monitoring/disk_space_monitor.sh --full
 }
 
 function disk_space_monitor_mini() {
     pull_repo cit_scripts main
-    bash disk_space_monitor.sh
+    bash "$SCRIPT_DIR"/jobs/monitoring/disk_space_monitor.sh
 }
+
+# ---- genpipes (jobs/genpipes) ----
 
 function genpipes_full() {
     pull_repo cit_scripts main
@@ -63,7 +37,7 @@ function genpipes_full() {
     # cleanup_old lives on the cluster (only fir has one for now)
     if [[ -e ./cleanup_old ]]; then bash ./cleanup_old; fi
     # shellcheck disable=SC2086
-    CLUSTER=$cluster "$SCRIPT_DIR"/integration_tests.sh -b "${branch}" $options
+    CLUSTER=$cluster "$SCRIPT_DIR"/jobs/genpipes/genpipes_cit.sh -b "${branch}" $options
 }
 
 function genpipes_update() {
@@ -82,14 +56,16 @@ function genpipes_update() {
     cd ../..
     source "${latest}/genpipes/genpipes_venv/bin/activate"
     # shellcheck disable=SC2086
-    CLUSTER=$cluster "$SCRIPT_DIR"/integration_tests.sh -d ${latest}/genpipes ${latest}/scriptTestOutputs -u $options
+    CLUSTER=$cluster "$SCRIPT_DIR"/jobs/genpipes/genpipes_cit.sh -d ${latest}/genpipes ${latest}/scriptTestOutputs -u $options
 }
 
 function genpipes_command() {
     pull_repo cit_scripts main
     # generate the scripts of every pipeline on dev in /tmp, without submitting
-    "$SCRIPT_DIR"/integration_tests.sh -s -l -b dev
+    "$SCRIPT_DIR"/jobs/genpipes/genpipes_cit.sh -s -l -b dev
 }
+
+# ---- cvmfs (script lives on the cluster) ----
 
 function update_cache() {
     args="${SSH_ORIGINAL_COMMAND#*cvmfs_cache_update }"
@@ -100,6 +76,8 @@ function update_cache() {
         /project/def-bourqueg/LMOD_CACHE/update_cache.sh
     fi
 }
+
+# ---- moh (scripts in the MoH repos, see jobs/moh/README.md) ----
 
 function moh_genpipes() {
     pull_repo moh_automation main
@@ -174,6 +152,8 @@ function check_genpipes() {
         echo "$transfers" > "$logs_folder/check_genpipes_$timestamp.transfers"
     fi
 }
+
+# ---- dispatch ----
 
 logger -t automation -p local0.info "Command called by $THIS_SCRIPT for user $USER: $SSH_ORIGINAL_COMMAND"
 
