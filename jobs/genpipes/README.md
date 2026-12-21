@@ -24,25 +24,23 @@ Output: `<TEST_DIR>/GenPipesFull_<branch>_<timestamp>/{genpipes, scriptTestOutpu
 
 ## Add a pipeline test
 
-Copy a block in `genpipes_cit.sh` and put it above the `# Add new test above ^^` line:
+The list of tests lives in GenPipes, not here. Add a line to `genpipes/pipelines/<pipeline>/cit_tests.txt`
+on your GenPipes branch:
 
-```bash
-pipeline=<name>
-protocol=<protocol or ''>
-check_run "${pipeline}_${protocol}"
-if [[ ${run_pipeline} == 'true' ]] ; then
-    prologue "${pipeline}_${protocol}"
-    generate_script ${pipeline}_${protocol}_commands.sh \
-      -r $MUGQIC_INSTALL_HOME/testdata/${pipeline}/readset.${pipeline}.txt \
-      -t ${protocol}
-    submit
-fi
+```
+<test name> <arguments for `genpipes <pipeline>`, after the -c ini files>
 ```
 
-- `check_run` skips the block when `-p` names other tests.
-- `prologue` makes the test folder.
-- `generate_script` runs `genpipes <pipeline>` with `<pipeline>.base.ini`, `common_ini/<server>.ini`,
-  the pipeline's `cit.ini` and the options you give (usually the readset).
-- `submit` submits the generated script.
+`{testdata}` stands for `$MUGQIC_INSTALL_HOME/testdata` and `{pipelines}` for the `genpipes/pipelines` folder, e.g.
 
-GenPipes needs `genpipes/pipelines/<pipeline>/cit.ini` on the branch you test.
+```
+dnaseq_germline_sv {pipelines}/dnaseq/dnaseq.sv.ini -r {testdata}/dnaseq/readset.dnaseq.txt -t germline_sv
+```
+
+The test name is also its output folder. `genpipes tools cit_tests` prints the full list, and
+`genpipes tools cit_tests --check` (run by GenPipes CI) checks it. Each test runs
+`genpipes <pipeline> -c <pipeline>.base.ini common_ini/<cluster>.ini <pipeline>/cit.ini <arguments>`.
+A new pipeline also needs its `cit.ini`, and its test data in `$MUGQIC_INSTALL_HOME/testdata`.
+
+A GenPipes branch without `genpipes tools cit_tests` (older than this change) runs the built-in list in
+`cit_tests.sh`.
