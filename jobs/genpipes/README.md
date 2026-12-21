@@ -1,6 +1,6 @@
 # GenPipes CIT
 
-`genpipes_cit.sh` clones a GenPipes branch, generates the scripts of every pipeline test and submits them.
+`genpipes_cit.sh` clones a [GenPipes](https://github.com/c3g/GenPipes) branch, generates the scripts of every pipeline test and submits them.
 `genpipes_cit_report.sh` then submits a job that waits for them, writes
 `scriptTestOutputs/cit_out/digest.log` and, for the robot account on rorqual and narval, sends it to the
 `Report_on_Full_run` Jenkins job.
@@ -24,7 +24,7 @@ Output: `<TEST_DIR>/GenPipesFull_<branch>_<timestamp>/{genpipes, scriptTestOutpu
 
 ## Add a pipeline test
 
-The list of tests lives in GenPipes, not here. Add a line to `genpipes/pipelines/<pipeline>/cit_tests.txt`
+The list of tests lives in [GenPipes](https://github.com/c3g/GenPipes), not here. Add a line to [`genpipes/pipelines/<pipeline>/cit_tests.txt`](https://github.com/c3g/GenPipes/tree/dev/genpipes/pipelines)
 on your GenPipes branch:
 
 ```
