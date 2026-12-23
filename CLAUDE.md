@@ -32,4 +32,6 @@ To add a job, follow `docs/adding-a-job.md`.
 ## GenPipes CIT
 
 `jobs/genpipes/genpipes_cit.sh` is the test driver; `genpipes_cit_report.sh` builds the report. Its slurm and
-pbs report scripts are two separate heredocs: change both. See `jobs/genpipes/README.md`.
+pbs report scripts are two separate heredocs: change both. The test list comes from the tested GenPipes branch
+(`genpipes tools cit_tests`, files `pipelines/<pipeline>/cit_tests.txt`); `cit_tests.sh` only holds the fallback.
+See `jobs/genpipes/README.md`.
